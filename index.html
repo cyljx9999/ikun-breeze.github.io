@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>健身饮食花销计算系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4edf5 100%);
+            padding: 1%;
+            color: #333;
+            width: 100%;
+            min-width: 320px;
+            overflow-x: hidden;
+            line-height: 1.5;
+        }
+        /* 电脑端基础布局 */
+        .container {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.2%;
+        }
+        .card {
+            background: linear-gradient(145deg, #ffffff, #f8fafc);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            padding: 1.5%;
+            margin-bottom: 1.2%;
+            flex: 1;
+            min-width: 30%;
+            width: 100%;
+            border: 1px solid rgba(255,255,255,0.8);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(0,0,0,0.12);
+        }
+        /* 底部合计重置区 */
+        .total-reset-card {
+            width: 100%;
+            max-width: 1400px;
+            background: linear-gradient(135deg, #ffffff, #f8fafc);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            padding: 1.5% 2%;
+            margin: 1.5% auto 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid rgba(255,255,255,0.8);
+        }
+        .title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1.2%;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            padding-bottom: 1%;
+            border-bottom: 2px solid #eef2f7;
+            position: relative;
+        }
+        .title i {
+            margin-right: 0.8%;
+            transition: transform 0.3s ease;
+            font-style: normal;
+            color: #3498db;
+        }
+        .title i.rotate {
+            transform: rotate(90deg);
+        }
+        .title::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 50px;
+            height: 2px;
+            background: linear-gradient(90deg, #3498db, #2ecc71);
+            border-radius: 1px;
+        }
+        .food-list, .menu-list {
+            list-style: none;
+            margin-bottom: 1.2%;
+            max-height: 40vh;
+            overflow-y: auto;
+            padding-right: 0.8%;
+            width: 100%;
+        }
+        /* 食品项优化 */
+        .food-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.8% 1%;
+            border-bottom: 1px solid #f0f3f8;
+            margin-bottom: 0.6%;
+            border-radius: 8px;
+            width: 100%;
+            background: #fcfdfe;
+            transition: background 0.2s ease;
+        }
+        .menu-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.8% 1%;
+            border-bottom: 1px solid #f0f3f8;
+            margin-bottom: 0.6%;
+            border-radius: 8px;
+            width: 100%;
+            background: #fcfdfe;
+        }
+        .food-item:hover, .menu-item:hover { 
+            background: #f8fafc; 
+        }
+        .item-name {
+            flex: 2;
+            min-width: 60px;
+            font-size: 0.95em;
+            font-weight: 500;
+            color: #34495e;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .item-price {
+            flex: 0.8;
+            width: 100%;
+            text-align: center;
+            padding: 0.8% 0;
+            border: 1px solid #e1e8f0;
+            border-radius: 6px;
+            outline: none;
+            font-size: 0.9em;
+            background: #fff;
+            color: #2c3e50;
+            transition: border 0.2s ease;
+        }
+        .item-price:focus {
+            border-color: #3498db;
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+        }
+        /* 食品新增区优化 */
+        .add-box {
+            display: flex;
+            gap: 1%;
+            margin-bottom: 1.5%;
+            width: 100%;
+            flex-wrap: nowrap;
+        }
+        .add-input {
+            padding: 0.9% 1%;
+            border: 1px solid #e1e8f0;
+            border-radius: 6px;
+            outline: none;
+            font-size: 0.9em;
+            background: #fff;
+            transition: border 0.2s ease;
+        }
+        .add-input.name {
+            flex: 1.5;
+            min-width: 80px;
+        }
+        .add-input.price {
+            flex: 1;
+            min-width: 60px;
+        }
+        .add-input:focus {
+            border-color: #3498db;
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+        }
+        /* ★★★ 新增：导入导出按钮组样式 ★★★ */
+        .import-export-buttons {
+            display: flex;
+            gap: 1%;
+            margin-bottom: 1.5%;
+            width: 100%;
+            flex-wrap: nowrap;
+        }
+        .btn-import, .btn-export {
+            flex: 1;
+            padding: 0.9% 0;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            color: #fff;
+            font-size: 0.9em;
+            font-weight: 500;
+            white-space: nowrap;
+            min-width: 60px;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5%;
+        }
+        .btn-import {
+            background: linear-gradient(135deg, #9b59b6, #8e44ad);
+        }
+        .btn-import:hover { 
+            background: linear-gradient(135deg, #8e44ad, #7d3c98);
+            transform: translateY(-1px);
+            box-shadow: 0 3px 8px rgba(155, 89, 182, 0.3);
+        }
+        .btn-export {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+        }
+        .btn-export:hover { 
+            background: linear-gradient(135deg, #2980b9, #21618c);
+            transform: translateY(-1px);
+            box-shadow: 0 3px 8px rgba(52, 152, 219, 0.3);
+        }
+        .btn-import i, .btn-export i {
+            font-style: normal;
+            font-size: 1.1em;
+        }
+        /* ★★★ 新增：导入文件输入框隐藏样式 ★★★ */
+        .import-file-input {
+            display: none;
+        }
+        .btn-add {
+            flex: 0.7;
+            padding: 0.9% 0;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            color: #fff;
+            font-size: 0.9em;
+            font-weight: 500;
+            white-space: nowrap;
+            min-width: 60px;
+            transition: all 0.2s ease;
+        }
+        .btn-add:hover { 
+            background: linear-gradient(135deg, #27ae60, #219653);
+            transform: translateY(-1px);
+            box-shadow: 0 3px 8px rgba(39, 174, 96, 0.3);
+        }
+        /* 按钮通用样式 */
+        .btn {
+            padding: 0.6% 1%;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85em;
+            font-weight: 500;
+            margin: 0 0.3%;
+            white-space: nowrap;
+            min-width: 45px;
+            transition: all 0.2s ease;
+        }
+        .btn-select { 
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: #fff;
+        }
+        .btn-select:hover { 
+            background: linear-gradient(135deg, #2980b9, #21618c);
+            transform: translateY(-1px);
+            box-shadow: 0 3px 8px rgba(52, 152, 219, 0.3);
+        }
+        .btn-del { 
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: #fff;
+        }
+        .btn-del:hover { 
+            background: linear-gradient(135deg, #c0392b, #a93226);
+            transform: translateY(-1px);
+            box-shadow: 0 3px 8px rgba(231, 76, 60, 0.3);
+        }
+
+        .day-config {
+            display: flex;
+            gap: 1.2%;
+            margin-bottom: 1.5%;
+            align-items: center;
+            font-size: 0.95em;
+            color: #2c3e50;
+        }
+        .day-input {
+            width: 6%;
+            min-width: 50px;
+            padding: 0.8%;
+            border: 1px solid #e1e8f0;
+            border-radius: 6px;
+            outline: none;
+            text-align: center;
+            font-size: 0.95em;
+            background: #fff;
+            transition: border 0.2s ease;
+        }
+        .day-input:focus {
+            border-color: #3498db;
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+        }
+        .total-box {
+            margin-top: 1.8%;
+            padding-top: 1.5%;
+            border-top: 2px solid #eef2f7;
+        }
+        .total-item {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.95em;
+            margin-bottom: 0.8%;
+            padding: 0.4% 0;
+            color: #2c3e50;
+        }
+        .total-item strong {
+            color: #e74c3c;
+            font-size: 1.1em;
+            font-weight: 600;
+        }
+        /* 合计区样式 */
+        .total-main {
+            display: flex;
+            align-items: center;
+            gap: 1.2%;
+        }
+        .total-main h3 {
+            font-size: 1.1rem;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+        .total-main strong {
+            font-size: 1.4rem;
+            color: #e74c3c;
+            font-weight: 700;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+        /* 重置按钮 */
+        .btn-reset {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            color: #fff;
+            padding: 0.9% 2%;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95em;
+            font-weight: 500;
+            white-space: nowrap;
+            transition: all 0.2s ease;
+        }
+        .btn-reset:hover { 
+            background: linear-gradient(135deg, #e67e22, #d35400);
+            transform: translateY(-1px);
+            box-shadow: 0 3px 10px rgba(243, 156, 18, 0.3);
+        }
+
+        .hidden { display: none !important; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* ★★★ 手机端完全重写布局 (最大宽度767px) ★★★ */
+        @media screen and (max-width: 767px) {
+            body { 
+                padding: 4% 4% 10%; /* 底部增加更多空间防止按钮被遮挡 */
+                font-size: 15px;
+                background: #f0f7ff;
+            }
+            
+            /* 卡片布局 - 单列垂直排列 */
+            .container { 
+                flex-direction: column; 
+                gap: 4%;
+                max-width: 100%;
+            }
+            
+            .card { 
+                min-width: 100%; 
+                padding: 6% 5%; 
+                margin-bottom: 5%;
+                border-radius: 16px;
+                box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+            }
+            
+            /* 标题样式 */
+            .title { 
+                font-size: 1.2rem; 
+                margin-bottom: 5%; 
+                padding-bottom: 3%; 
+            }
+            
+            .title i { 
+                margin-right: 4%; 
+                font-size: 1.1em;
+            }
+            
+            /* 列表容器 - 固定高度避免过长 */
+            .food-list, .menu-list { 
+                max-height: 35vh; 
+                margin-bottom: 6%; 
+                padding-right: 3%; 
+            }
+            
+            /* ★ 食品项 - 垂直堆叠布局，触控友好 ★ */
+            .food-item { 
+                flex-wrap: wrap; 
+                padding: 4% 3%; 
+                margin-bottom: 3%;
+                border-radius: 12px;
+                border: 1px solid #e8f1ff;
+                background: #ffffff;
+            }
+            
+            .food-item .item-name { 
+                flex: 100%; 
+                font-size: 1rem; 
+                margin-bottom: 3%; 
+                padding-bottom: 2%;
+                border-bottom: 1px dashed #e8f1ff;
+                color: #1a365d;
+                font-weight: 600;
+            }
+            
+            .food-item .item-price { 
+                flex: 2; 
+                min-width: 100px; 
+                padding: 4% 3%; 
+                font-size: 1rem; 
+                margin: 0 2% 0 0;
+                order: 2;
+            }
+            
+            /* 按钮组 - 水平排列，适当间距 */
+            .food-item .btn-group {
+                display: flex;
+                justify-content: space-between;
+                width: 100%;
+                margin-top: 4%;
+                order: 3;
+            }
+            
+            .food-item .btn { 
+                flex: 1; 
+                padding: 4% 2%; 
+                margin: 0 1.5%; 
+                min-width: 0;
+                font-size: 0.9rem;
+                border-radius: 8px;
+                font-weight: 500;
+            }
+            
+            /* ★★★ 手机端导入导出按钮组 - 垂直排列 ★★★ */
+            .import-export-buttons {
+                flex-direction: column;
+                gap: 3%;
+                margin-bottom: 6%;
+            }
+            
+            .btn-import, .btn-export {
+                width: 100%;
+                padding: 4.5% 0;
+                font-size: 1rem;
+                border-radius: 10px;
+                margin-bottom: 3%;
+            }
+            
+            /* 菜单项 - 简化布局 */
+            .menu-item { 
+                flex-wrap: wrap; 
+                padding: 4% 3%; 
+                margin-bottom: 3%;
+                border-radius: 12px;
+                border: 1px solid #e8f1ff;
+            }
+            
+            .menu-item span:first-child { 
+                flex: 2; 
+                font-size: 1rem;
+                font-weight: 500;
+                color: #1a365d;
+            }
+            
+            .menu-item span:last-child { 
+                flex: 1; 
+                text-align: right;
+                font-size: 1rem;
+                font-weight: 600;
+                color: #2c3e50;
+            }
+            
+            .menu-item .btn-del { 
+                width: 100%; 
+                margin-top: 3%; 
+                padding: 3.5% 0;
+                font-size: 0.95rem;
+            }
+            
+            /* ★ 食品新增区 - 垂直堆叠，防止拥挤 ★ */
+            .add-box { 
+                flex-direction: column; 
+                gap: 3.5%; 
+                margin-bottom: 6%; 
+            }
+            
+            .add-input { 
+                width: 100%; 
+                padding: 4.5% 4%; 
+                font-size: 1rem; 
+                border-radius: 10px;
+                margin-bottom: 3%;
+            }
+            
+            .btn-add { 
+                width: 100%; 
+                padding: 4.5% 0; 
+                font-size: 1rem; 
+                border-radius: 10px;
+                font-weight: 600;
+            }
+            
+            /* 天数配置 */
+            .day-config { 
+                flex-direction: column; 
+                align-items: flex-start; 
+                gap: 3%; 
+                margin-bottom: 6%; 
+                font-size: 1rem;
+            }
+            
+            .day-input { 
+                width: 100%; 
+                min-width: 100%; 
+                padding: 4% 4%; 
+                font-size: 1rem; 
+                margin-top: 2%;
+                border-radius: 10px;
+            }
+            
+            /* 小计区域 */
+            .total-box { 
+                margin-top: 6%; 
+                padding-top: 5%; 
+                border-top: 2px solid #e8f1ff;
+            }
+            
+            .total-item { 
+                font-size: 1rem; 
+                margin-bottom: 3%; 
+                padding: 3% 0;
+            }
+            
+            .total-item strong { 
+                font-size: 1.1rem; 
+            }
+            
+            /* ★ 底部合计区 - 垂直堆叠布局 ★ */
+            .total-reset-card { 
+                flex-direction: column; 
+                padding: 6% 5%; 
+                border-radius: 16px; 
+                margin-top: 4%;
+                gap: 5%;
+                text-align: center;
+            }
+            
+            .total-main { 
+                flex-direction: column; 
+                gap: 3%; 
+                margin-bottom: 5%;
+            }
+            
+            .total-main h3 { 
+                font-size: 1.1rem; 
+                margin-bottom: 2%;
+            }
+            
+            .total-main strong { 
+                font-size: 1.8rem; 
+                margin: 2% 0;
+            }
+            
+            .btn-reset { 
+                width: 100%; 
+                padding: 5% 0; 
+                font-size: 1.1rem; 
+                border-radius: 12px;
+                font-weight: 600;
+            }
+            
+            /* 额外优化：为小屏幕设备添加更多触控友好性 */
+            input, button, select, textarea {
+                font-size: 16px; /* 防止iOS缩放 */
+            }
+            
+            button {
+                touch-action: manipulation; /* 提高触控响应 */
+            }
+        }
+        
+        /* ★ 超小屏幕设备适配 (最大宽度480px) ★ */
+        @media screen and (max-width: 480px) {
+            body { 
+                padding: 5% 4% 12%; 
+                font-size: 14px;
+            }
+            
+            .card { 
+                padding: 8% 6%; 
+                margin-bottom: 6%;
+                border-radius: 14px;
+            }
+            
+            .title { 
+                font-size: 1.15rem; 
+            }
+            
+            .food-item .item-price { 
+                min-width: 90px; 
+                padding: 4.5% 3%; 
+            }
+            
+            .btn { 
+                padding: 5% 3%; 
+                font-size: 0.85rem;
+            }
+            
+            .total-main strong { 
+                font-size: 1.6rem; 
+            }
+        }
+        
+        /* ★★★ 新增：消息提示样式 ★★★ */
+        .message {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 20px;
+            background: #2ecc71;
+            color: white;
+            border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 1000;
+            opacity: 0;
+            transform: translateY(-20px);
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        .message.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .message.error {
+            background: #e74c3c;
+        }
+        .message.warning {
+            background: #f39c12;
+        }
+        .message.info {
+            background: #3498db;
+        }
+    </style>
+</head>
+<body>
+    <!-- 消息提示容器 -->
+    <div id="messageContainer" class="message"></div>
+
+    <div class="container">
+        <!-- 食品类型库 -->
+        <div class="card" id="foodCard">
+            <div class="title" onclick="toggleFood()">
+                <i>▶</i> 食品类型库 (新增/改价/删除)
+            </div>
+            <div class="food-content">
+                <!-- 导入导出按钮组 -->
+                <div class="import-export-buttons">
+                    <button class="btn-import" onclick="document.getElementById('importFileInput').click()">
+                        <i>📥</i> 导入食品库
+                    </button>
+                    <input type="file" id="importFileInput" class="import-file-input" accept=".json,.csv,.txt" onchange="handleFileImport(event)">
+                    <button class="btn-export" onclick="exportFoodLibrary()">
+                        <i>📤</i> 导出食品库
+                    </button>
+                </div>
+                <div class="add-box">
+                    <input type="text" class="add-input name" id="foodName" placeholder="食品名称">
+                    <input type="number" step="0.01" class="add-input price" id="foodPrice" placeholder="单价(元)">
+                    <button class="btn-add" onclick="addFood()">新增</button>
+                </div>
+                <ul class="food-list" id="foodList"></ul>
+            </div>
+        </div>
+
+        <!-- 工作日配置 -->
+        <div class="card">
+            <div class="title">
+                <i>●</i> 工作日食谱配置
+            </div>
+            <div class="day-config">
+                <span>当月工作日天数：</span>
+                <input type="number" class="day-input" id="workDayNum" value="22" min="1" onchange="calcAll()">
+            </div>
+            <ul class="menu-list" id="workMenuList"></ul>
+            <div class="total-box">
+                <div class="total-item">单日花销：<span id="workDayPrice">0.00</span> 元</div>
+                <div class="total-item">周期总花销：<span id="workTotalPrice">0.00</span> 元</div>
+            </div>
+        </div>
+
+        <!-- 节假日配置 -->
+        <div class="card">
+            <div class="title">
+                <i>●</i> 节假日食谱配置
+            </div>
+            <div class="day-config">
+                <span>当月节假日天数：</span>
+                <input type="number" class="day-input" id="holidayDayNum" value="8" min="1" onchange="calcAll()">
+            </div>
+            <ul class="menu-list" id="holidayMenuList"></ul>
+            <div class="total-box">
+                <div class="total-item">单日花销：<span id="holidayDayPrice">0.00</span> 元</div>
+                <div class="total-item">周期总花销：<span id="holidayTotalPrice">0.00</span> 元</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部合计+重置 -->
+    <div class="total-reset-card">
+        <div class="total-main">
+            <h3>本月健身饮食总花销：</h3>
+            <strong id="allTotalPrice">0.00</strong>
+            <span>元</span>
+        </div>
+        <button class="btn-reset" onclick="resetMenu()">重置食谱</button>
+    </div>
+
+    <script>
+        // ===== 原始默认数据 =====
+        const DEFAULT_FOOD = [
+            {name: "蛋白粉", price: 8.00},
+            {name: "鱼油", price: 1.60},
+            {name: "鸭腿饭均价", price: 12.00},
+            {name: "姜黄素", price: 1.15},
+            {name: "鸡蛋", price: 1.50},
+            {name: "玉米", price: 3.50},
+            {name: "西兰花", price: 1.70},
+            {name: "蔬菜", price: 1.50},
+            {name: "小西红柿均价", price: 2.00},
+            {name: "土豆", price: 2.00},
+            {name: "鸡胸肉(工作日)", price: 2.40},
+            {name: "鸡胸肉(节假日)", price: 6.00}
+        ];
+        const DEFAULT_WORK_MENU = [
+            {name: "蛋白粉", price: 8.00},
+            {name: "鱼油", price: 1.60},
+            {name: "姜黄素", price: 1.15},
+            {name: "鸡蛋", price: 1.50},
+            {name: "玉米", price: 3.50},
+            {name: "鸭腿饭均价", price: 12.00},
+            {name: "蔬菜", price: 1.50},
+            {name: "西兰花", price: 1.70},
+            {name: "鸡胸肉(工作日)", price: 2.40}
+        ];
+        const DEFAULT_HOLIDAY_MENU = [
+            {name: "鱼油", price: 1.60},
+            {name: "姜黄素", price: 1.15},
+            {name: "鸡蛋", price: 1.50},
+            {name: "玉米", price: 3.50},
+            {name: "蔬菜", price: 1.50},
+            {name: "西兰花", price: 1.70},
+            {name: "鸡胸肉(节假日)", price: 6.00}
+        ];
+
+        // 本地存储key
+        const KEY_FOOD = "fit_food_list";
+        const KEY_WORK_MENU = "fit_work_menu";
+        const KEY_HOLI_MENU = "fit_holi_menu";
+
+        // ★★★ 新增：消息提示函数 ★★★
+        function showMessage(text, type = "info", duration = 3000) {
+            const messageContainer = document.getElementById('messageContainer');
+            messageContainer.textContent = text;
+            messageContainer.className = "message";
+            messageContainer.classList.add(type, "show");
+            
+            setTimeout(() => {
+                messageContainer.classList.remove("show");
+            }, duration);
+        }
+
+        // 页面初始化
+        window.onload = function() {
+            initData();
+            renderFoodList();
+            renderMenuList('work');
+            renderMenuList('holiday');
+            calcAll();
+            
+            // 添加键盘事件支持
+            document.getElementById('foodName').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') addFood();
+            });
+            document.getElementById('foodPrice').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') addFood();
+            });
+        };
+
+        // 初始化本地存储
+        function initData() {
+            if(!localStorage.getItem(KEY_FOOD)) localStorage.setItem(KEY_FOOD, JSON.stringify(DEFAULT_FOOD));
+            if(!localStorage.getItem(KEY_WORK_MENU)) localStorage.setItem(KEY_WORK_MENU, JSON.stringify(DEFAULT_WORK_MENU));
+            if(!localStorage.getItem(KEY_HOLI_MENU)) localStorage.setItem(KEY_HOLI_MENU, JSON.stringify(DEFAULT_HOLIDAY_MENU));
+        }
+
+        // 展开/收起食品库
+        function toggleFood() {
+            const icon = document.querySelector('#foodCard .title i');
+            const content = document.querySelector('.food-content');
+            icon.classList.toggle('rotate');
+            content.classList.toggle('hidden');
+        }
+
+        // 获取数据
+        function getFoodList() { return JSON.parse(localStorage.getItem(KEY_FOOD) || '[]'); }
+        function getMenuList(type) {
+            const key = type === 'work' ? KEY_WORK_MENU : KEY_HOLI_MENU;
+            return JSON.parse(localStorage.getItem(key) || '[]');
+        }
+        function saveMenuList(type, list) {
+            const key = type === 'work' ? KEY_WORK_MENU : KEY_HOLI_MENU;
+            localStorage.setItem(key, JSON.stringify(list));
+        }
+
+        // 渲染食品列表 - 手机端适配版本
+        function renderFoodList() {
+            const list = getFoodList();
+            const foodList = document.getElementById('foodList');
+            const isMobile = window.innerWidth <= 767;
+            
+            if (isMobile) {
+                // 手机端渲染 - 垂直布局
+                foodList.innerHTML = list.map((item, idx) => `
+                    <li class="food-item">
+                        <span class="item-name">${item.name}</span>
+                        <input type="number" step="0.01" class="item-price" value="${item.price.toFixed(2)}" onchange="editFood(${idx}, this.value)">
+                        <div class="btn-group">
+                            <button class="btn btn-select" onclick="add2Menu('work', '${item.name}', ${item.price})">工作日</button>
+                            <button class="btn btn-select" onclick="add2Menu('holiday', '${item.name}', ${item.price})">节假日</button>
+                            <button class="btn btn-del" onclick="delFood(${idx})">删除</button>
+                        </div>
+                    </li>
+                `).join('');
+            } else {
+                // 电脑端渲染 - 水平布局
+                foodList.innerHTML = list.map((item, idx) => `
+                    <li class="food-item">
+                        <span class="item-name">${item.name}</span>
+                        <input type="number" step="0.01" class="item-price" value="${item.price.toFixed(2)}" onchange="editFood(${idx}, this.value)">
+                        <button class="btn btn-select" onclick="add2Menu('work', '${item.name}', ${item.price})">工作日</button>
+                        <button class="btn btn-select" onclick="add2Menu('holiday', '${item.name}', ${item.price})">节假日</button>
+                        <button class="btn btn-del" onclick="delFood(${idx})">删除</button>
+                    </li>
+                `).join('');
+            }
+        }
+
+        // 渲染食谱列表 - 手机端适配版本
+        function renderMenuList(type) {
+            const list = getMenuList(type);
+            const menuList = document.getElementById(`${type}MenuList`);
+            const isMobile = window.innerWidth <= 767;
+            
+            if (isMobile) {
+                // 手机端渲染 - 简化布局
+                menuList.innerHTML = list.map((item, idx) => `
+                    <li class="menu-item">
+                        <span>${item.name}</span>
+                        <span>${item.price.toFixed(2)} 元</span>
+                        <button class="btn btn-del" onclick="delMenu('${type}', ${idx})">删除</button>
+                    </li>
+                `).join('');
+            } else {
+                // 电脑端渲染
+                menuList.innerHTML = list.map((item, idx) => `
+                    <li class="menu-item">
+                        <span>${item.name}</span>
+                        <span>${item.price.toFixed(2)} 元</span>
+                        <button class="btn btn-del" onclick="delMenu('${type}', ${idx})">删除</button>
+                    </li>
+                `).join('');
+            }
+        }
+
+        // 新增食品
+        function addFood() {
+            const name = document.getElementById('foodName').value.trim();
+            const price = parseFloat(document.getElementById('foodPrice').value);
+            if(!name || isNaN(price) || price < 0) {
+                showMessage('请输入正确的食品名称和单价！', 'error');
+                return;
+            }
+            const list = getFoodList();
+            list.push({name, price});
+            localStorage.setItem(KEY_FOOD, JSON.stringify(list));
+            renderFoodList();
+            document.getElementById('foodName').value = '';
+            document.getElementById('foodPrice').value = '';
+            document.getElementById('foodName').focus();
+            showMessage(`食品"${name}"已添加成功！`, 'info');
+        }
+
+        // 修改食品价格
+        function editFood(idx, price) {
+            price = parseFloat(price);
+            if(isNaN(price) || price < 0) {
+                showMessage('请输入正确的单价！', 'error');
+                return;
+            }
+            const list = getFoodList();
+            list[idx].price = price;
+            localStorage.setItem(KEY_FOOD, JSON.stringify(list));
+            renderFoodList();
+            calcAll();
+            showMessage('食品价格已更新！', 'info');
+        }
+
+        // 删除食品
+        function delFood(idx) {
+            const list = getFoodList();
+            const foodName = list[idx].name;
+            if(!confirm(`确定删除食品"${foodName}"吗？`)) return;
+            list.splice(idx, 1);
+            localStorage.setItem(KEY_FOOD, JSON.stringify(list));
+            renderFoodList();
+            showMessage(`食品"${foodName}"已删除！`, 'warning');
+        }
+
+        // 添加到食谱
+        function add2Menu(type, name, price) {
+            const list = getMenuList(type);
+            if(list.some(item => item.name === name)) {
+                showMessage('该食品已在食谱中！', 'warning');
+                return;
+            }
+            list.push({name, price});
+            saveMenuList(type, list);
+            renderMenuList(type);
+            calcAll();
+            // 手机端添加成功提示
+            if (window.innerWidth <= 767) {
+                const card = document.getElementById(`${type}MenuList`).closest('.card');
+                card.style.transform = 'scale(1.02)';
+                setTimeout(() => card.style.transform = '', 200);
+            }
+            showMessage(`"${name}"已添加到${type === 'work' ? '工作日' : '节假日'}食谱！`, 'info');
+        }
+
+        // 删除食谱食品
+        function delMenu(type, idx) {
+            const list = getMenuList(type);
+            list.splice(idx, 1);
+            saveMenuList(type, list);
+            renderMenuList(type);
+            calcAll();
+            showMessage('食品已从食谱中删除！', 'warning');
+        }
+
+        // 实时计算所有金额
+        function calcAll() {
+            const workList = getMenuList('work');
+            const workDayNum = parseInt(document.getElementById('workDayNum').value) || 22;
+            const workDayPrice = workList.reduce((sum, item) => sum + item.price, 0);
+            const workTotalPrice = workDayPrice * workDayNum;
+            document.getElementById('workDayPrice').innerText = workDayPrice.toFixed(2);
+            document.getElementById('workTotalPrice').innerText = workTotalPrice.toFixed(2);
+
+            const holiList = getMenuList('holiday');
+            const holidayDayNum = parseInt(document.getElementById('holidayDayNum').value) || 8;
+            const holidayDayPrice = holiList.reduce((sum, item) => sum + item.price, 0);
+            const holidayTotalPrice = holidayDayPrice * holidayDayNum;
+            document.getElementById('holidayDayPrice').innerText = holidayDayPrice.toFixed(2);
+            document.getElementById('holidayTotalPrice').innerText = holidayTotalPrice.toFixed(2);
+
+            const allTotal = workTotalPrice + holidayTotalPrice;
+            document.getElementById('allTotalPrice').innerText = allTotal.toFixed(2);
+        }
+
+        // 一键重置食谱
+        function resetMenu() {
+            if(!confirm('确定重置食谱为默认配置吗？食品库数据不变！')) return;
+            localStorage.setItem(KEY_WORK_MENU, JSON.stringify(DEFAULT_WORK_MENU));
+            localStorage.setItem(KEY_HOLI_MENU, JSON.stringify(DEFAULT_HOLIDAY_MENU));
+            document.getElementById('workDayNum').value = 22;
+            document.getElementById('holidayDayNum').value = 8;
+            renderMenuList('work');
+            renderMenuList('holiday');
+            calcAll();
+            showMessage('重置成功！食谱已恢复默认', 'info');
+        }
+
+        // ★★★ 新增：导出食品库功能 ★★★
+        function exportFoodLibrary() {
+            const foodList = getFoodList();
+            if (foodList.length === 0) {
+                showMessage('食品库为空，无法导出！', 'warning');
+                return;
+            }
+            
+            // 提供多种导出格式选择
+            const format = prompt('请选择导出格式：\n1. JSON (推荐)\n2. CSV (Excel)\n3. TXT (纯文本)\n\n请输入数字 (1-3)：', '1');
+            
+            if (!format) return;
+            
+            let data, fileName, mimeType;
+            
+            switch(format.trim()) {
+                case '1':
+                case 'json':
+                    // JSON格式
+                    data = JSON.stringify(foodList, null, 2);
+                    fileName = `健身食品库_${new Date().toISOString().split('T')[0]}.json`;
+                    mimeType = 'application/json';
+                    break;
+                    
+                case '2':
+                case 'csv':
+                    // CSV格式
+                    const headers = ['食品名称', '单价(元)'];
+                    const csvRows = [headers.join(',')];
+                    
+                    foodList.forEach(item => {
+                        const row = [
+                            `"${item.name}"`,
+                            item.price.toFixed(2)
+                        ];
+                        csvRows.push(row.join(','));
+                    });
+                    
+                    data = csvRows.join('\n');
+                    fileName = `健身食品库_${new Date().toISOString().split('T')[0]}.csv`;
+                    mimeType = 'text/csv';
+                    break;
+                    
+                case '3':
+                case 'txt':
+                    // 纯文本格式
+                    data = '健身食品库\n';
+                    data += '='.repeat(30) + '\n';
+                    data += `导出时间: ${new Date().toLocaleString()}\n`;
+                    data += `食品数量: ${foodList.length}\n`;
+                    data += '='.repeat(30) + '\n\n';
+                    
+                    foodList.forEach((item, index) => {
+                        data += `${index + 1}. ${item.name} - ${item.price.toFixed(2)}元\n`;
+                    });
+                    
+                    data += '\n' + '='.repeat(30) + '\n';
+                    data += '总计: ' + foodList.reduce((sum, item) => sum + item.price, 0).toFixed(2) + '元';
+                    
+                    fileName = `健身食品库_${new Date().toISOString().split('T')[0]}.txt`;
+                    mimeType = 'text/plain';
+                    break;
+                    
+                default:
+                    showMessage('无效的格式选择！', 'error');
+                    return;
+            }
+            
+            // 创建下载链接
+            const blob = new Blob([data], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showMessage(`食品库已导出 (${foodList.length}个食品)`, 'info');
+        }
+
+        // ★★★ 新增：导入食品库功能 ★★★
+        function handleFileImport(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const content = e.target.result;
+                    let importedData;
+                    
+                    // 根据文件类型解析数据
+                    if (file.name.endsWith('.json')) {
+                        importedData = JSON.parse(content);
+                    } else if (file.name.endsWith('.csv')) {
+                        importedData = parseCSV(content);
+                    } else if (file.name.endsWith('.txt')) {
+                        importedData = parseTXT(content);
+                    } else {
+                        // 尝试自动检测格式
+                        importedData = tryParseAnyFormat(content);
+                    }
+                    
+                    // 验证数据格式
+                    if (!Array.isArray(importedData) || importedData.length === 0) {
+                        throw new Error('文件格式不正确或为空');
+                    }
+                    
+                    // 验证每个项目的格式
+                    importedData.forEach((item, index) => {
+                        if (!item.name || typeof item.price !== 'number') {
+                            throw new Error(`第${index + 1}行数据格式不正确`);
+                        }
+                    });
+                    
+                    // 询问导入方式
+                    const importMethod = confirm(`发现 ${importedData.length} 个食品项目。\n\n点击"确定"：合并导入（保留原有食品）\n点击"取消"：替换导入（清空原有食品）`);
+                    
+                    let existingList = getFoodList();
+                    let newItemsCount = 0;
+                    let updatedItemsCount = 0;
+                    
+                    if (importMethod) {
+                        // 合并导入
+                        importedData.forEach(newItem => {
+                            const existingIndex = existingList.findIndex(item => item.name === newItem.name);
+                            if (existingIndex >= 0) {
+                                // 更新现有食品价格
+                                existingList[existingIndex].price = newItem.price;
+                                updatedItemsCount++;
+                            } else {
+                                // 添加新食品
+                                existingList.push(newItem);
+                                newItemsCount++;
+                            }
+                        });
+                    } else {
+                        // 替换导入
+                        existingList = importedData;
+                        newItemsCount = importedData.length;
+                    }
+                    
+                    // 保存到本地存储
+                    localStorage.setItem(KEY_FOOD, JSON.stringify(existingList));
+                    
+                    // 重新渲染食品列表
+                    renderFoodList();
+                    
+                    // 显示导入结果
+                    let message = `食品库导入成功！`;
+                    if (newItemsCount > 0) message += ` 新增 ${newItemsCount} 个食品`;
+                    if (updatedItemsCount > 0) message += `，更新 ${updatedItemsCount} 个食品`;
+                    
+                    showMessage(message, 'info');
+                    
+                } catch (error) {
+                    console.error('导入失败:', error);
+                    showMessage(`导入失败: ${error.message}`, 'error');
+                }
+                
+                // 清空文件输入框，以便可以再次选择同一文件
+                event.target.value = '';
+            };
+            
+            reader.onerror = function() {
+                showMessage('读取文件失败', 'error');
+                event.target.value = '';
+            };
+            
+            reader.readAsText(file);
+        }
+
+        // ★★★ 新增：CSV解析函数 ★★★
+        function parseCSV(content) {
+            const lines = content.split('\n').filter(line => line.trim() !== '');
+            const result = [];
+            
+            // 跳过可能的标题行
+            const startIndex = lines[0].includes('食品名称') ? 1 : 0;
+            
+            for (let i = startIndex; i < lines.length; i++) {
+                const line = lines[i];
+                // 处理CSV中的引号和逗号
+                const columns = line.split(',').map(col => col.trim().replace(/^"|"$/g, ''));
+                
+                if (columns.length >= 2) {
+                    const name = columns[0];
+                    const price = parseFloat(columns[1]);
+                    
+                    if (name && !isNaN(price)) {
+                        result.push({ name, price });
+                    }
+                }
+            }
+            
+            return result;
+        }
+
+        // ★★★ 新增：TXT解析函数 ★★★
+        function parseTXT(content) {
+            const lines = content.split('\n');
+            const result = [];
+            
+            for (const line of lines) {
+                // 尝试匹配"名称 - 价格"格式
+                const match1 = line.match(/(\d+)\.\s+(.+?)\s+-\s+([\d.]+)元/);
+                if (match1) {
+                    result.push({ name: match1[2].trim(), price: parseFloat(match1[3]) });
+                    continue;
+                }
+                
+                // 尝试匹配其他常见格式
+                const match2 = line.match(/(.+?)[:：]\s*([\d.]+)/);
+                if (match2) {
+                    result.push({ name: match2[1].trim(), price: parseFloat(match2[2]) });
+                }
+            }
+            
+            return result;
+        }
+
+        // ★★★ 新增：尝试解析任意格式 ★★★
+        function tryParseAnyFormat(content) {
+            // 首先尝试JSON
+            try {
+                const jsonData = JSON.parse(content);
+                if (Array.isArray(jsonData) && jsonData.length > 0) {
+                    return jsonData;
+                }
+            } catch (e) {
+                // 不是JSON，继续尝试其他格式
+            }
+            
+            // 尝试CSV
+            const csvData = parseCSV(content);
+            if (csvData.length > 0) return csvData;
+            
+            // 尝试TXT
+            const txtData = parseTXT(content);
+            if (txtData.length > 0) return txtData;
+            
+            throw new Error('无法识别的文件格式');
+        }
+
+        // 窗口大小改变时重新渲染以适应布局
+        window.addEventListener('resize', function() {
+            renderFoodList();
+            renderMenuList('work');
+            renderMenuList('holiday');
+        });
+    </script>
+</body>
+</html>
